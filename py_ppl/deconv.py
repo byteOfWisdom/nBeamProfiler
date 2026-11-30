@@ -80,8 +80,8 @@ def input_variance(data, psf, x_hat, mode="model"):
 def rl_uncertainty_mc(data, psf, n_iter=30, n_mc=500, seed=42,
                       border_width=20, mask=None, sigma_bg=None,
                       bg_mode="std", 
-                    #   combine="quadrature"): 
-                      combine="sum"):
+                      combine="quadrature"): 
+                    #   combine="sum"):
     """Monte-Carlo-Fehlerfortpflanzung durch RL mit Untergrund + Poisson-Fehler.
 
     1. Untergrundrauschwert sigma_bg aus dem Randbereich (äußere `border_width`
@@ -152,6 +152,5 @@ def smart_deconv(measured, scint, iterations, close_to_zero=0.000001):
     # plt.plot(np.abs(delta))
     # plt.show()
     # return deconv_rl(measured, scint, min_deviation), "smart deconv was used"
-    # return rl_with_uncertainty(measured, scint, iterations=min_deviation, n_mc=200), "smart deconv was used"
-    # return rl_with_uncertainty(measured, scint, iterations=25, n_mc=200), "smart deconv was used"
     return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=200), "smart deconv was used"
+    # return rl_uncertainty_mc(measured, scint, n_iter=30, n_mc=200), "fixed number of iterations was used"

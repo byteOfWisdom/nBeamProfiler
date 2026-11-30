@@ -406,7 +406,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
         # print(array)
         for i in range(np.max(data[0]) + 1):
             for j in range(np.max(data[0]) + 1):
-                if array[i,j] == 0.:
+                if array[i,j] < 0.:
                     array[i,j] = np.nan
         # print(array)
         return(array)
@@ -424,7 +424,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     x_masked = x_units[mask]
     y_masked = y_units[mask]
     
-    # print(np.shape(result_masked))
+    print(np.shape(result_masked))
           
     # fit supergaussian to data
     popt, pcov = curve_fit(
@@ -562,23 +562,23 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.show()
 
     #RE-CONVOLCVED DATA as contour plot
-    fig = plt.figure(figsize=(4, 3), dpi=500)
-    ax = fig.add_subplot(1, 1, 1, projection='3d')
-    # ax.title.set_text("refolded data")
-    ax.view_init(elev=45, azim=-45, roll=0)
-    ax.contour(x_units, y_units, reconvolved_norm, levels=300, axlim_clip=True)
-    ax.contourf(x_units, y_units, reconvolved_norm, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
-    ax.contourf(x_units, y_units, reconvolved_norm, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
-    # ax.set_zlim(0,1.1)
-    ax.set_xlim(lower_x,upper_x)
-    ax.set_ylim(lower_y,upper_y)
-    ax.set_xlabel("x / cm")
-    ax.set_ylabel("y / cm")
-    ax.set_zlabel("normalised intensity")
-    # plt.tight_layout()
-    plt.title("Re-Convolved Data")
-    export.Save_Plot(scriptpath + "plots/", "Beam_plot_reconvolved")
-    plt.show()
+    # fig = plt.figure(figsize=(4, 3), dpi=500)
+    # ax = fig.add_subplot(1, 1, 1, projection='3d')
+    # # ax.title.set_text("refolded data")
+    # ax.view_init(elev=45, azim=-45, roll=0)
+    # ax.contour(x_units, y_units, reconvolved_norm, levels=300, axlim_clip=True)
+    # ax.contourf(x_units, y_units, reconvolved_norm, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
+    # ax.contourf(x_units, y_units, reconvolved_norm, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
+    # # ax.set_zlim(0,1.1)
+    # ax.set_xlim(lower_x,upper_x)
+    # ax.set_ylim(lower_y,upper_y)
+    # ax.set_xlabel("x / cm")
+    # ax.set_ylabel("y / cm")
+    # ax.set_zlabel("normalised intensity")
+    # # plt.tight_layout()
+    # plt.title("Re-Convolved Data")
+    # export.Save_Plot(scriptpath + "plots/", "Beam_plot_reconvolved")
+    # plt.show()
 
     #FITTED 2D-ELLIPTICAL SUPERGAUSSIAN as contour plot
     fig = plt.figure(figsize=(4, 3), dpi=500)
@@ -613,7 +613,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # ax = fig.add_subplot(2,3,5)
     # ax.set_title("Supergaussian in x-direction")
     # ax.contourf(x_units, Z_true, y_units, cmap='rainbow') #projection of the x-axis
-    plt.contourf(x_units-x0_fit, result, y_units, cmap='rainbow', levels=50) #projection of the x-axis
+    plt.contourf(x_units-x0_fit, result, y_units, cmap='rainbow', levels=998) #projection of the x-axis
     x_plot_supergaus = np.linspace(x0_fit-6*sigma_x_fit, x0_fit+6*sigma_x_fit, 100000)
     plt.plot(x_plot_supergaus-x0_fit,super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, sigma_x_fit, n_fit, offset_fit), label="Fitted Beam Profile")
     # ax.plot(x_plot_supergaus,super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, 1.1955, 2.235, offset_fit), label="Simulated Beam Profile")
@@ -646,7 +646,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.xlabel("$x$ / cm")
     plt.ylabel("normalized intensity")
     plt.xlim((x0_fit-6*sigma_x_fit) -x0_fit, (x0_fit+6*sigma_x_fit) -x0_fit)
-    plt.ylim(0, 1.2*np.max(super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, sigma_x_fit, n_fit, offset_fit)))
+    plt.ylim(0, 1.4*np.max(super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, sigma_x_fit, n_fit, offset_fit)))
     plt.legend(loc='upper right')
     plt.tight_layout()
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_x-projection")
@@ -657,7 +657,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # ax = fig.add_subplot(2,3,6)
     # ax.set_title("Supergaussian in y-direction")
     # ax.contourf(y_units, Z_true, x_units, cmap='rainbow') #projection of the y-axis
-    plt.contourf(y_units-y0_fit, result, x_units, cmap='rainbow', levels=50) #projection of the y-axis
+    plt.contourf(y_units-y0_fit, result, x_units, cmap='rainbow', levels=998) #projection of the y-axis
     y_plot_supergaus = np.linspace(y0_fit-6*sigma_y_fit, y0_fit+6*sigma_y_fit, 100)
     plt.plot(y_plot_supergaus-y0_fit,super_gaussian_1d(y_plot_supergaus,A_fit, y0_fit, sigma_y_fit, n_fit, offset_fit), label="Fitted Beam Profile")
     # plt.vlines(x=[-sigma_y_fit, +sigma_y_fit], ymin=0, ymax=super_gaussian_1d(sigma_y_fit,A_fit, y0_fit, sigma_y_fit, n_fit, offset_fit), colors='red', linestyles='dashed', label='Sigma width')
@@ -670,7 +670,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.xlabel("$y$ / cm")
     plt.ylabel("normalized intensity")
     plt.xlim((y0_fit-6*sigma_y_fit) -y0_fit, (y0_fit+6*sigma_y_fit) -y0_fit)
-    plt.ylim(0, 1.2*np.max(super_gaussian_1d(y_plot_supergaus,A_fit, y0_fit, sigma_y_fit, n_fit, offset_fit)))
+    plt.ylim(0, 1.4*np.max(super_gaussian_1d(y_plot_supergaus,A_fit, y0_fit, sigma_y_fit, n_fit, offset_fit)))
     plt.legend(loc='upper right')
     plt.tight_layout()
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_y-projection")
