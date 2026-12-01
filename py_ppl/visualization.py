@@ -410,10 +410,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
                     array[i,j] = np.nan
         # print(array)
         return(array)
-
-    # error = np.sqrt(matrix(data))* (result/matrix(data))
     
-
     #mask NaNs and apply mask to x- and y-values and heatmap entries:
     array = convert(matrix(data))
     # array = convert(result)
@@ -462,34 +459,9 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     lower_y = y0_fit-6*sigma_y_fit  #lower x value in cm for plotting
     upper_y = y0_fit+6*sigma_y_fit  #upper x value in cm for plotting
 
-    # clean data from zeros because we assume error=sqrt(data2) and divide by this when doing red. chi2
-    # def clean_and_chi2(data1,data2,error): #data2 = the one with error on its values
-    #     data1_clean = []
-    #     data2_clean = []
-    #     data_error = []
-    #     for i in range(len(data1)):
-    #         for j in range(len(data1[0])):
-    #             if data1[i][j] > 0 and data2[i][j]>0:
-    #                 data1_clean += [data1[i][j]]
-    #                 data2_clean += [data2[i][j]]
-    #                 data_error += [error[i][j]]
-
-    #     data1_clean = np.asarray(data1_clean).flatten()
-    #     data2_clean = np.asarray(data2_clean).flatten()
-    #     data_error = np.asarray(data_error).flatten()
-        
-    #     #calculate reduced chi2
-    #     chi2 = np.sum( (data1_clean - data2_clean)**2 / np.sqrt(data_error)**2 ) 
-    #     dofs = len(data1_clean) - len(popt) +1
-    #     red_chi = chi2/dofs
-    #     return(red_chi,chi2)
-    
-    # red_chi_SG, chi2_SG = clean_and_chi2(Z_true,result,error)
-    # red_chi_SG, chi2_SG = clean_and_chi2(Z_true2,result_masked,error_masked)
-
     #calculate reduced chi2
     chi2 = np.sum( (Z_true2 - result_masked)**2 / (error_masked) **2) 
-    dofs = len(Z_true2) - len(popt) +1
+    dofs = len(Z_true2) - len(popt) +1 # +1 because the fit function still contains the variable 'offset' which isnt fitted anymore... need to clean this up later
     red_chi_SG = chi2/dofs
 
     print("Supergaussian red. chi2 is: " + str(round(red_chi_SG,2)))
