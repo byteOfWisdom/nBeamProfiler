@@ -528,9 +528,43 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     # ax.title.set_text("Raw Data - Countour Plot")
     ax.view_init(elev=45, azim=-45, roll=0)
-    ax.contour(x_lines, y_lines, matrix(data), levels=100, axlim_clip=True)
-    ax.contourf(x_lines, y_lines, matrix(data), zdir='x', offset=lower_x*(np.max(data[0])+1)/scanning_length_x, levels=300, cmap='rainbow', axlim_clip=True)
-    ax.contourf(x_lines, y_lines, matrix(data), zdir='y', offset=upper_y*(np.max(data[0])+1)/scanning_length_y, levels=300, cmap='rainbow', axlim_clip=True)
+
+    color = 'rainbow'
+
+    # Compute 2D histogram
+    xpos = x_lines.ravel()
+    ypos = y_lines.ravel()
+    zpos = np.zeros_like(xpos)
+
+    # Bar dimensions
+    dx = dy = (x_lines[0][1] - x_lines[0][0]) * 0.8
+    dz = matrix(data).ravel()
+
+    # # Normalize heights for colormap
+    norm = plt.Normalize(dz.min(), dz.max())
+    colors = matplotlib.cm.rainbow(norm(dz))  # Choose colormap (viridis, plasma, etc.)
+
+    # Plot 3D histogram bars
+    ax.bar3d(xpos, ypos, zpos, dx, dy, dz, axlim_clip=True, color=colors, shade=True)
+
+    # POSITION AT CUSTOM
+    # --- Shadow projection on YZ plane (X = max) ---
+    ax.bar3d(
+        lower_x*(np.max(data[0])+1)/scanning_length_x, ypos, zpos,
+        dx, dy, dz,
+        color=colors, alpha=0.3, shade=False, axlim_clip=True,
+    )
+
+    # --- Shadow projection on XZ plane (Y = min) ---
+    ax.bar3d(
+        xpos, upper_y*(np.max(data[0])+1)/scanning_length_y, zpos,
+        dx, dy, dz,
+        color=colors, alpha=0.3, shade=False, axlim_clip=True,
+    )
+
+    # ax.contour(x_lines, y_lines, matrix(data), levels=100, axlim_clip=True)
+    # ax.contour(x_lines, y_lines, matrix(data), zdir='x', offset=lower_x*(np.max(data[0])+1)/scanning_length_x, levels=300, cmap='rainbow', axlim_clip=True)
+    # ax.contour(x_lines, y_lines, matrix(data), zdir='y', offset=upper_y*(np.max(data[0])+1)/scanning_length_y, levels=300, cmap='rainbow', axlim_clip=True)
     # ax.set_zlim(0,1.1)
     ax.set_xlim(lower_x*(np.max(data[0])+1)/scanning_length_x, upper_x*(np.max(data[0])+1)/scanning_length_x) #x-axis in lines instead of cm
     ax.set_ylim(lower_y*(np.max(data[0])+1)/scanning_length_y, upper_y*(np.max(data[0])+1)/scanning_length_y) #y-axis in lines instead of cm
@@ -545,11 +579,43 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     #DECONVOLVED DATA as contour plot
     fig = plt.figure(figsize=(4, 3), dpi=500)
     ax = fig.add_subplot(1, 1, 1, projection='3d')
-    # ax.title.set_text("Deconvolved Data - Contour Plot")
     ax.view_init(elev=45, azim=-45, roll=0)
-    ax.contour(x_units, y_units, result, levels=100, axlim_clip=True)
-    ax.contourf(x_units, y_units, result, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
-    ax.contourf(x_units, y_units, result, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
+    # ax.title.set_text("Deconvolved Data - Contour Plot")
+
+    # Compute 2D histogram
+    xpos = x_units.ravel()
+    ypos = y_units.ravel()
+    zpos = np.zeros_like(xpos)
+
+    # Bar dimensions
+    dx = dy = (x_units[0][1] - x_units[0][0]) * 0.8
+    dz = result.ravel()
+
+    # # Normalize heights for colormap
+    norm = plt.Normalize(dz.min(), dz.max())
+    colors = matplotlib.cm.rainbow(norm(dz))  # Choose colormap (viridis, plasma, etc.)
+
+    # Plot 3D histogram bars
+    ax.bar3d(xpos, ypos, zpos, dx, dy, dz, axlim_clip=True, color=colors, shade=True)
+
+    # # POSITION AT CUSTOM
+    # --- Shadow projection on YZ plane (X = max) ---
+    ax.bar3d(
+        lower_x, ypos, zpos,
+        dx, dy, dz,
+        color=colors, alpha=0.3, shade=False, axlim_clip=True,
+    )
+
+    # --- Shadow projection on XZ plane (Y = min) ---
+    ax.bar3d(
+        xpos, upper_y, zpos,
+        dx, dy, dz,
+        color=colors, alpha=0.3, shade=False, axlim_clip=True,
+    )
+
+    # ax.contour(x_units, y_units, result, levels=100, axlim_clip=True)
+    # ax.contour(x_units, y_units, result, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
+    # ax.contour(x_units, y_units, result, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
     # ax.set_zlim(0,1.1)
     ax.set_xlim(lower_x,upper_x)
     ax.set_ylim(lower_y,upper_y)
@@ -585,9 +651,13 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     # ax.title.set_text("fitted data")
     ax.view_init(elev=45, azim=-45, roll=0)
+
+    levels_x = np.linspace(x0_fit-5, x0_fit+5, 900)
+    levels_y = np.linspace(y0_fit-5, y0_fit+5, 900)
+
     ax.contour(x_units, y_units, Z_true, levels=300, axlim_clip=True)
-    ax.contourf(x_units, y_units, Z_true, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
-    ax.contourf(x_units, y_units, Z_true, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
+    ax.contourf(x_units, y_units, Z_true, zdir='x', offset=lower_x, levels=levels_x, axlim_clip=True)
+    ax.contourf(x_units, y_units, Z_true, zdir='y', offset=upper_y, levels=levels_y, axlim_clip=True)
 
     # fit parameters as labels in legend
     ax.plot([],[],' ', label='$\\sigma_x=$'+round(sigma_x_fit, sigma_x_error, sep='external_brackets')+'cm' )
@@ -614,6 +684,16 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # ax.set_title("Supergaussian in x-direction")
     # ax.contourf(x_units, Z_true, y_units, cmap='rainbow') #projection of the x-axis
     plt.contourf(x_units-x0_fit, result, y_units, cmap='rainbow', levels=998) #projection of the x-axis
+
+
+    # --- Shadow projection on YZ plane (X = max) ---
+    # plt.bar(
+    #     xpos-x0_fit, dz,
+    #     color=colors, alpha=1.0, width=1.0
+    # )
+
+    # plt.contourf(x_units-x0_fit, result, y_units, cmap='rainbow', norm=norm, levels=998) #projection of the x-axis
+
     x_plot_supergaus = np.linspace(x0_fit-6*sigma_x_fit, x0_fit+6*sigma_x_fit, 100000)
     plt.plot(x_plot_supergaus-x0_fit,super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, sigma_x_fit, n_fit, offset_fit), label="Fitted Beam Profile")
     # ax.plot(x_plot_supergaus,super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, 1.1955, 2.235, offset_fit), label="Simulated Beam Profile")
