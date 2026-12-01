@@ -94,7 +94,8 @@ def main():
     print("---- running deconvolution ----")
     result, info = deconv.smart_deconv(matrix(data), scint, args["iterations"])
     print(info)
-
+    # result = deconv.rl_uncertainty_mc_with_chi2(matrix(data), scint, n_iter=args["iterations"], n_mc=200, bg_mode="std",stop="chi2", chi2_target=1.0)
+    # print(result[3])
 
     print("Minimum neutron count is: " + str(np.min(matrix(data))))
     print("Maximum neutron count is: " + str(np.max(matrix(data))))
@@ -107,7 +108,7 @@ def main():
     reconvolved_norm = np.array(reconvolved) / np.amax(reconvolved)
     print("---- Re-convolution successful ----")
 
-    csv_data = to_csv(result)
+    csv_data = to_csv(result[0])
     if args['out_file'] != "":
         with open(args['out_file'], "w") as handle:
             handle.write(csv_data)
@@ -115,7 +116,7 @@ def main():
 
     if args['fit_beam_shape']:
         print("---- attempting to fit a shape to the data ----")
-        post_process.fit_beam(result)
+        post_process.fit_beam(result[0])
 
     # previews:
     # - 1: Show 2D-Heatmaps

@@ -63,19 +63,118 @@ def pixel_sigma(data, sigma_bg, combine="sum"):
         return np.sqrt(sigma_bg**2 + poisson**2)
     raise ValueError("combine muss 'sum' oder 'quadrature' sein")
 
-def input_variance(data, psf, x_hat, mode="model"):
-    """Poisson-Varianz der Eingangsdaten pro Pixel.
+def _sk_rl(d, psf, num_iter): #Just a wrapper for RL-algo from skimage
+    """skimage-RL nach genau num_iter Iterationen (clip=False für Zähldaten)."""
+    return restoration.richardson_lucy(d, psf, num_iter=num_iter, clip=False)
 
-    mode="data":  Var = d  (Standard bei Poisson, aber bei 0 Counts exakt 0
-                  -> unterschätzt die Unsicherheit in leeren Bins!)
-    mode="model": Var = (A x_hat)_i, also die erwartete Zählrate laut Modell.
-                  Leere Bins bekommen eine kleine, aber positive Varianz.
-                  Das ist bei vielen Nullen die bessere Wahl.
+def richardson_lucy(data, psf, n_iter=100, stop=None, sigma=None, chi2_target=1.0, min_iter=1, return_info=False):
+    """RL-Entfaltung mit skimage.restoration.richardson_lucy.
+
+    n_iter     : feste Iterationszahl (stop=None) bzw. Obergrenze (>= 1).
+    stop       : None | "chi2" (siehe Modul-Docstring).
+    sigma      : Fehler pro Bin (Array oder Zahl) für das reduzierte Chi-Quadrat.
+                 Ohne Angabe: sqrt(max(d, 1)).
+    chi2_target: Schwelle für stop="chi2".
+    min_iter   : das Kriterium wird frühestens nach so vielen Iterationen
+                 angewendet.
+    return_info: gibt zusätzlich ein dict zurück: n_iter (tatsächlich benutzt),
+                 reason ("chi2" | "n_iter") und chi2 (Verlauf; Eintrag k gehört
+                 zur Iterationszahl k+1; bei stop=None nur der Endwert).
     """
-    if mode == "data":
-        return data.astype(float)
+    if stop not in (None, "chi2"):
+        raise ValueError("stop muss None oder 'chi2' sein")
+    if n_iter < 1:
+        raise ValueError("n_iter muss >= 1 sein")
+    psf = np.asarray(psf, dtype=float)
     psf = psf / psf.sum()
-    return np.clip(fftconvolve(x_hat, psf, mode="same"), 0, None)
+    d = np.asarray(data, dtype=float)
+
+    sig = (np.sqrt(np.maximum(d, 1.0)) if sigma is None
+           else np.broadcast_to(np.asarray(sigma, dtype=float), d.shape))
+    sig = np.maximum(sig, 1e-12)
+
+    def chi2_of(x):
+        model = fftconvolve(x, psf, mode="same")
+        return float(np.sum(((d - model) / sig) ** 2) / d.size)
+
+    if stop is None:
+        x = _sk_rl(d, psf, n_iter)
+        if return_info:
+            return x, {"n_iter": n_iter, "reason": "n_iter",
+                       "chi2": np.array([chi2_of(x)])}
+        return x
+
+    chi_hist = []
+    reason = "n_iter"
+    k_used = n_iter
+    x = None
+    for k in range(1, n_iter + 1):
+        x = _sk_rl(d, psf, k)
+        chi2 = chi2_of(x)
+        chi_hist.append(chi2)
+        if k >= min_iter and chi2 <= chi2_target:
+            reason, k_used = "chi2", k
+            break
+
+    if return_info:
+        return x, {"n_iter": k_used, "reason": reason, "chi2": np.array(chi_hist)}
+    return x
+
+def rl_uncertainty_mc_with_chi2(data, psf, n_iter=100, n_mc=500, seed=42,
+                      border_width=20, mask=None, sigma_bg=None,
+                      bg_mode="std", combine="quadrature",
+                      stop="chi2", chi2_target=1.0,
+                      per_sample_stop=False):
+    """Monte-Carlo-Fehlerfortpflanzung durch RL mit Untergrund + Poisson-Fehler.
+
+    1. sigma_bg aus dem Randbereich (äußere `border_width` Pixel jeder Seite
+       oder eigene `mask`) der Daten; alternativ direkt über `sigma_bg=`.
+    2. Fehler pro Bin: sigma_i = sigma_bg + sqrt(d_i)  (combine="sum").
+    3. Iterationszahl: RL mit Abbruchkriterium `stop` auf den Originaldaten.
+       per_sample_stop=False (Standard): diese Iterationszahl wird für alle
+         Realisationen übernommen (Fehler bei fester Iterationszahl).
+       per_sample_stop=True: das Kriterium wird für jede Realisation einzeln
+         angewendet (deutlich langsamer, siehe Modul-Docstring).
+    4. n_mc Realisationen: d_i + sigma_i * N(0, 1), bei 0 abgeschnitten
+       (RL braucht nichtnegative Daten; das Abschneiden verschiebt den
+       Mittelwert in dünn besetzten Bins nach oben, bei sehr großem sigma_bg
+       und vielen Nullbins deutlich).
+
+    Rückgabe: (Mittelwert, Standardabweichung, samples, info)
+      info: dict mit x_hat (RL auf Originaldaten), n_iter (int bzw. Array bei
+            per_sample_stop), stop_reason, chi2, sigma_bg, sigma.
+    """
+    rng = np.random.default_rng(seed)
+    d = np.asarray(data, dtype=float)
+    if mask is None:
+        mask = border_mask(d.shape, border_width, "all")
+    if sigma_bg is None:
+        sigma_bg = estimate_background_noise(d, mask, bg_mode)
+    sigma = pixel_sigma(d, sigma_bg, combine)
+
+    x_hat, info0 = richardson_lucy(d, psf, n_iter, stop=stop, sigma=sigma,
+                                   chi2_target=chi2_target, return_info=True)
+    n_fix = info0["n_iter"]
+
+    samples = np.empty((n_mc,) + d.shape)
+    used = np.full(n_mc, n_fix)
+    for i in range(n_mc):
+        noisy = np.clip(d + sigma * rng.standard_normal(d.shape), 0, None)
+        if per_sample_stop:
+            samples[i], inf = richardson_lucy(noisy, psf, n_iter, stop=stop,
+                                              sigma=sigma, chi2_target=chi2_target,
+                                              return_info=True)
+            used[i] = inf["n_iter"]
+        else:
+            samples[i] = richardson_lucy(noisy, psf, n_fix)
+
+    info = {"x_hat": x_hat,
+            "n_iter": used if per_sample_stop else n_fix,
+            "stop_reason": info0["reason"],
+            "chi2": info0["chi2"],
+            "sigma_bg": sigma_bg, "sigma": sigma}
+    print(str(n_fix) + " iterations used")
+    return samples.mean(axis=0), samples.std(axis=0, ddof=1), samples, info
 
 def rl_uncertainty_mc(data, psf, n_iter=30, n_mc=500, seed=42,
                       border_width=20, mask=None, sigma_bg=None,
@@ -112,7 +211,19 @@ def rl_uncertainty_mc(data, psf, n_iter=30, n_mc=500, seed=42,
         samples[i] = restoration.richardson_lucy(noisy, psf, n_iter, clip=False)
     return samples.mean(axis=0), samples.std(axis=0, ddof=1), samples
 
+# def input_variance(data, psf, x_hat, mode="model"):
+#     """Poisson-Varianz der Eingangsdaten pro Pixel.
 
+#     mode="data":  Var = d  (Standard bei Poisson, aber bei 0 Counts exakt 0
+#                   -> unterschätzt die Unsicherheit in leeren Bins!)
+#     mode="model": Var = (A x_hat)_i, also die erwartete Zählrate laut Modell.
+#                   Leere Bins bekommen eine kleine, aber positive Varianz.
+#                   Das ist bei vielen Nullen die bessere Wahl.
+#     """
+#     if mode == "data":
+#         return data.astype(float)
+#     psf = psf / psf.sum()
+#     return np.clip(fftconvolve(x_hat, psf, mode="same"), 0, None)
 
 # A.I. generated Richardson-Lucy Deconvolution with uncertainty propagation
 # def rl_with_uncertainty(image, psf, iterations=20, n_mc=300, read_noise_std=0.0, seed=42, variance="model"):
