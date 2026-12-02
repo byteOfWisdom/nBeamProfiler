@@ -1,7 +1,7 @@
 from skimage import restoration
 import numpy as np
 from scipy.signal import convolve2d as conv2
-from scipy.signal import fftconvolve, convolve2d
+from scipy.signal import fftconvolve, convolve2d, find_peaks
 from matplotlib import pyplot as plt
 
 # Mittelwert über den Bildrand (z. B. äußere 20 Pixel eines 80x80-Bildes)
@@ -240,28 +240,76 @@ def rl_uncertainty_mc(data, psf, n_iter=30, n_mc=500, seed=42,
 def deconv_rl(measured, scint, iterations):
     return restoration.richardson_lucy(measured, scint, num_iter=iterations, clip=False)
 
+def change_in_RL(measured, scint, iterations, tol=0.0015):
+    
+    if iterations >= 0:
+        # change between iterations
+        data_prev   = deconv_rl(measured, scint, iterations-1)
+        data        = deconv_rl(measured, scint, iterations)
+        data_next   = deconv_rl(measured, scint, iterations+1)
+        # change      = np.linalg.norm(data - data_prev) / max(np.linalg.norm(data_prev), 1e-12)
+        # print("Iteration: " + str(iterations) + " Change: " + str(change))
+
+        # change towards original data and re-convolved
+        # convolved   = np.array(conv2(data, scint, mode="same"))
+        convolved   = np.array(conv2(data_next, scint, mode="same"))
+        change_orig = np.linalg.norm(convolved - measured) / max(np.linalg.norm(measured), 1e-12)
+        # print("Iteration: " + str(iterations) + " Change: " + str(change_orig))
+        return change_orig
+
+
 # Re-convolve Deconvolution, compare with measured data and calculate sum of residuals
 def residuals(measured, deconv_res, scint):
-    reconv = np.array(conv2(deconv_res, scint, mode="same"))
-    reconv_norm = np.sum(measured) / np.sum(reconv)
-    reconv = reconv_norm * reconv
-    return np.sum(np.abs(measured - reconv) ** 2)
+    reconv = np.array(conv2(deconv_res, scint, mode="same"))    # re-convolve deconvolved image with the same PSF
+    reconv_norm = np.sum(measured) / np.sum(reconv)             # calculate normalization factor
+    reconv = reconv_norm * reconv                               # normalize re-convolved data
+    return np.sum(np.abs(measured - reconv) ** 2)               # sum of squared residuals. minimized by ordinary least squares
+    # return np.sum(measured - reconv)                          # sum of residuals. should be around 0 in ordinary least squares
 
 # iterate with Richardson-Lucy algorithm until the sum of residuals between iteration steps deviate less then a cutoff value
 def smart_deconv(measured, scint, iterations, close_to_zero=0.000001):
+
+    # for n in range(iterations+1):
+    #     change_in_RL(measured, scint, n)
+
+    # change_in_orig = [change_in_RL(measured, scint, n) for n in range(iterations+1)]
+    # print(change_in_orig)
+    # norm_change_in_orig = np.abs(np.gradient(change_in_orig)) / max(np.abs(np.gradient(change_in_orig)))
+    # print(norm_change_in_orig)
+
+    # for i in range(len(norm_change_in_orig)):
+    #     if norm_change_in_orig[i] < 0.00001:
+    #         min_deviation_2 = i
+    #         break
+
     iter_residuals = [residuals(measured, deconv_rl(measured, scint, n), scint) for n in range(iterations)]
+    # print(np.array(iter_residuals))
     delta = np.abs(np.gradient(iter_residuals))
     delta *= 1 / max(delta)
     min_deviation = iterations
-    for i in range(len(delta)):
-        if delta[i] < close_to_zero:
-            min_deviation = i
-            break
+    # print(delta)
+    min_peaks, _ = find_peaks(-delta)
+    print(min_peaks)
+    min_deviation = min_peaks[-1]
 
+    # for i in range(len(delta)):
+    #     # if delta[i] < close_to_zero:
+    #     # print(i)
+    #     # print(len(delta)-1)
+    #     if i < len(delta-2)-1:
+    #         if delta[i+1] > delta[i]:
+    #             min_deviation = i
+    #             # break
+
+    # print(f"sensible cutoff was found to be {min_deviation_2} iterations")
     print(f"sensible cutoff was found to be {min_deviation} iterations")
     # plt.plot(iter_residuals)
-    # plt.plot(np.abs(delta))
-    # plt.show()
+    plt.plot(np.abs(delta))
+    plt.yscale('log')
+    plt.show()
     # return deconv_rl(measured, scint, min_deviation), "smart deconv was used"
-    return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=200), "smart deconv was used"
-    # return rl_uncertainty_mc(measured, scint, n_iter=30, n_mc=200), "fixed number of iterations was used"
+    # return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=200), "smart deconv was used"
+    return rl_uncertainty_mc(measured, scint, n_iter=38, n_mc=200), "fixed number of iterations was used"
+
+
+
