@@ -391,11 +391,13 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     if PGF == True:
         export.PGF_plots() #save as PGF otherwise PDF
 
+    color = 'rainbow' # colorstyle for heatmaps
+
     # create meshgrid with number of lines
     x_lines, y_lines = np.meshgrid( np.arange(np.max(data[0]) + 1),
                                     np.arange(np.max(data[1]) + 1))
     
-    # create meshgrid with number of lines lines converted to physical distances
+    # create meshgrid with number of lines converted to physical distances
     x_units, y_units = np.meshgrid( np.linspace(0,scanning_length_x,np.max(data[0]) + 1), 
                                     np.linspace(0,scanning_length_y,np.max(data[1]) + 1)) 
 
@@ -421,24 +423,18 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     x_masked = x_units[mask]
     y_masked = y_units[mask]
     
-    print(np.shape(result_masked))
           
     # fit supergaussian to data
     popt, pcov = curve_fit(
                             super_gaussian_2d
-                            # ,(x_units, y_units) # fit data to axis in physical units
-                            # ,result.ravel()
-                            # ,sigma = error.ravel()
                             ,(x_masked, y_masked) # fit data to axis in physical units
                             ,result_masked.ravel()
                             ,sigma = error_masked.ravel()
                             ,absolute_sigma = True
                             ,p0=[np.max(result_masked), scanning_length_x/2, scanning_length_y/2, 1.0, 2.0, 2,0]  # initial_guess for fitting parameters
                             ,maxfev=99999999
-                            ,bounds=(
-                                    [0, 5, 5, 0.1, 0.1, 1,0],  # lower bounds of fitting parameters
-                                    [np.max(result_masked), scanning_length_x-1, scanning_length_y-1, 100, 100, 100,np.inf]    # upper bounds of fitting parameters
-                                    )
+                            ,bounds=([0, 5, 5, 0.1, 0.1, 1,0],                                                                  # lower bounds of fitting parameters
+                                     [np.max(result_masked), scanning_length_x-1, scanning_length_y-1, 100, 100, 100,np.inf])   # upper bounds of fitting parameters
                             )
     
     # Extract fitted parameters into variables for better reading
@@ -466,9 +462,6 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
 
     print("Supergaussian red. chi2 is: " + str(round(red_chi_SG,2)))
 
-    # red_chi_RawReConv, chi2_RawReConv = clean_and_chi2(matrix(data),reconvolved_norm)
-    # print("Raw-ReConvolved chi2 is: " + str(round(chi2_RawReConv,2)))
-
     # print fitted parameters to console
     print("------------------------------------")
     print("Fitted parameters for Supergaussian:")
@@ -493,15 +486,40 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
          )
     print("------------------------------------")
 
-    # fig = plt.figure(figsize=plt.figaspect(0.5))
-    
-    #RAW DATA as contour plot
-    fig = plt.figure(figsize=(4, 3), dpi=500)
-    ax = fig.add_subplot(1, 1, 1, projection='3d')
-    # ax.title.set_text("Raw Data - Countour Plot")
-    ax.view_init(elev=45, azim=-45, roll=0)
-
+    #RAW DATA as heatmap plot
+    fig = plt.figure(figsize=(4, 4), dpi=500)
+    ax = fig.add_subplot(1, 1, 1)
+    # ax.imshow(matrix(data))
     color = 'rainbow'
+
+    xedges = np.arange(0, np.max(data[0]) + 2, 1)
+    yedges = np.arange(0, np.max(data[1]) + 2, 1)
+    # print(x_lines.ravel()+0.5)
+    # print(xedges)
+
+    h = ax.hist2d(x_lines.ravel()+0.5, y_lines.ravel()+0.5, bins=[xedges, yedges], weights=matrix(data).ravel(), cmap=color)
+
+    cb = fig.colorbar(h[3], ax=ax)
+    cb.set_label('Number of entries')
+
+    ax.set_xlabel("$x$ / lines")
+    ax.set_ylabel("$y$ / lines")
+
+    ax.set_xlim(min(xedges), max(xedges))
+    ax.set_ylim(min(yedges), max(yedges))
+
+    ax.set_xticks([0, 20, 40, 60, 80])
+    ax.set_yticks([0, 20, 40, 60, 80])
+     
+    #Plot with grid
+    ax.grid()
+    export.Save_Plot(scriptpath + "plots/", "Beam_heatmap_raw")
+    plt.show()
+    
+    #RAW DATA as 3Dbarchart/contour plot
+    fig = plt.figure(figsize=(4, 4), dpi=500)
+    ax = fig.add_subplot(1, 1, 1, projection='3d')
+    ax.view_init(elev=45, azim=-45, roll=0)
 
     # Compute 2D histogram
     xpos = x_lines.ravel()
@@ -534,25 +552,51 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
 
-    # ax.contour(x_lines, y_lines, matrix(data), levels=100, axlim_clip=True)
-    # ax.contour(x_lines, y_lines, matrix(data), zdir='x', offset=lower_x*(np.max(data[0])+1)/scanning_length_x, levels=300, cmap='rainbow', axlim_clip=True)
-    # ax.contour(x_lines, y_lines, matrix(data), zdir='y', offset=upper_y*(np.max(data[0])+1)/scanning_length_y, levels=300, cmap='rainbow', axlim_clip=True)
     # ax.set_zlim(0,1.1)
-    ax.set_xlim(lower_x*(np.max(data[0])+1)/scanning_length_x, upper_x*(np.max(data[0])+1)/scanning_length_x) #x-axis in lines instead of cm
-    ax.set_ylim(lower_y*(np.max(data[0])+1)/scanning_length_y, upper_y*(np.max(data[0])+1)/scanning_length_y) #y-axis in lines instead of cm
+    # ax.set_xlim(lower_x*(np.max(data[0])+1)/scanning_length_x, upper_x*(np.max(data[0])+1)/scanning_length_x) #x-axis in lines instead of cm
+    # ax.set_ylim(lower_y*(np.max(data[0])+1)/scanning_length_y, upper_y*(np.max(data[0])+1)/scanning_length_y) #y-axis in lines instead of cm
+    ax.set_xlim(0,np.max(data[0])+1) #x-axis in lines instead of cm
+    ax.set_ylim(0,np.max(data[0])+1) #y-axis in lines instead of cm
     ax.set_xlabel("x / lines")
     ax.set_ylabel("y / lines")
-    ax.set_zlabel("normalised intensity")
-    # plt.tight_layout()
-    plt.title("Raw Data")
+
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_raw")
     plt.show()
 
-    #DECONVOLVED DATA as contour plot
+    #DECONVOLVED DATA as heatmap plot
+    fig = plt.figure(figsize=(4, 4), dpi=500)
+    ax = fig.add_subplot(1, 1, 1)
+    stepsize_x = x_units.ravel()[1]-x_units.ravel()[0]
+    xedges = np.linspace(-stepsize_x/2, scanning_length_x , np.max(data[0]) + 1)
+    yedges = np.linspace(-stepsize_x/2, scanning_length_y , np.max(data[1]) + 1)
+    
+    print(x_units.ravel())
+    print(xedges)
+    print(stepsize_x)
+    # print(xedges)
+
+    h = ax.hist2d(x_units.ravel(), y_units.ravel(), bins=[xedges, yedges], weights=result.ravel(), cmap=color)
+
+    cb = fig.colorbar(h[3], ax=ax)
+    cb.set_label('Number of entries')
+
+    ax.set_xlabel("$x$ / cm")
+    ax.set_ylabel("$y$ / cm")
+
+    ax.set_xlim(min(xedges), max(xedges))
+    ax.set_ylim(min(yedges), max(yedges))
+
+    ax.set_xticks([0, 5, 10, 15, 20, 25, 30])
+    ax.set_yticks([0, 5, 10, 15, 20, 25, 30])
+     
+    ax.grid()
+    export.Save_Plot(scriptpath + "plots/", "Beam_heatmap_deconvolved")
+    plt.show()
+
+    #DECONVOLVED DATA as 3Dbarchart/contour plot
     fig = plt.figure(figsize=(4, 3), dpi=500)
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     ax.view_init(elev=45, azim=-45, roll=0)
-    # ax.title.set_text("Deconvolved Data - Contour Plot")
 
     # Compute 2D histogram
     xpos = x_units.ravel()
@@ -585,17 +629,10 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
 
-    # ax.contour(x_units, y_units, result, levels=100, axlim_clip=True)
-    # ax.contour(x_units, y_units, result, zdir='x', offset=lower_x, levels=300, cmap='rainbow', axlim_clip=True)
-    # ax.contour(x_units, y_units, result, zdir='y', offset=upper_y, levels=300, cmap='rainbow', axlim_clip=True)
-    # ax.set_zlim(0,1.1)
-    ax.set_xlim(lower_x,upper_x)
-    ax.set_ylim(lower_y,upper_y)
+    ax.set_xlim(0,30)
+    ax.set_ylim(0,30)
     ax.set_xlabel("x / cm")
     ax.set_ylabel("y / cm")
-    ax.set_zlabel("normalised intensity")
-    # plt.tight_layout()
-    plt.title("Deconvolved Data")
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_deconvolved")
     plt.show()
 
@@ -621,7 +658,6 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     #FITTED 2D-ELLIPTICAL SUPERGAUSSIAN as contour plot
     fig = plt.figure(figsize=(4, 3), dpi=500)
     ax = fig.add_subplot(1, 1, 1, projection='3d')
-    # ax.title.set_text("fitted data")
     ax.view_init(elev=45, azim=-45, roll=0)
 
     levels_x = np.linspace(x0_fit-5, x0_fit+5, 900)
@@ -644,11 +680,8 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax.set_ylim(lower_y,upper_y)
     ax.set_xlabel("x / cm")
     ax.set_ylabel("y / cm")
-    ax.set_zlabel("normalised intensity")
-    # plt.tight_layout()
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_Fitted")
     plt.show()
-
 
     # 1D-PROJECTION of beam profile - x-projection
     fig = plt.figure(figsize=(4, 3), dpi=500)
