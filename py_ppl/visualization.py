@@ -596,7 +596,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.show()
 
     #DECONVOLVED DATA as 3Dbarchart/contour plot
-    fig = plt.figure(figsize=(4, 3), dpi=500)
+    fig = plt.figure(figsize=(4, 4), dpi=500)
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     ax.view_init(elev=45, azim=-45, roll=0)
 
@@ -660,7 +660,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # plt.show()
 
     #FITTED 2D-ELLIPTICAL SUPERGAUSSIAN as contour plot
-    fig = plt.figure(figsize=(4, 3), dpi=500)
+    fig = plt.figure(figsize=(4, 4), dpi=500)
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     ax.view_init(elev=45, azim=-45, roll=0)
 
@@ -688,7 +688,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.show()
 
     # 1D-PROJECTION of beam profile - x-projection
-    fig = plt.figure(figsize=(4, 3), dpi=500)
+    fig = plt.figure(figsize=(4, 4), dpi=500)
     # ax = fig.add_subplot(2,3,5)
     # ax.set_title("Supergaussian in x-direction")
     # ax.contourf(x_units, Z_true, y_units, cmap='rainbow') #projection of the x-axis
@@ -733,7 +733,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
 
     plt.grid()
     plt.xlabel("$x$ / cm")
-    plt.ylabel("normalized intensity")
+    # plt.ylabel("normalized intensity")
     plt.xlim((x0_fit-6*sigma_x_fit) -x0_fit, (x0_fit+6*sigma_x_fit) -x0_fit)
     plt.ylim(0, 1.4*np.max(super_gaussian_1d(x_plot_supergaus,A_fit, x0_fit, sigma_x_fit, n_fit, offset_fit)))
     plt.legend(loc='upper right')
@@ -742,7 +742,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     plt.show()
 
     # 1D-PROJECTION of beam profile - y-projection
-    fig = plt.figure(figsize=(4, 3), dpi=500)
+    fig = plt.figure(figsize=(4, 4), dpi=500)
     # ax = fig.add_subplot(2,3,6)
     # ax.set_title("Supergaussian in y-direction")
     # ax.contourf(y_units, Z_true, x_units, cmap='rainbow') #projection of the y-axis
@@ -757,7 +757,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
 
     plt.grid()
     plt.xlabel("$y$ / cm")
-    plt.ylabel("normalized intensity")
+    # plt.ylabel("normalized intensity")
     plt.xlim((y0_fit-6*sigma_y_fit) -y0_fit, (y0_fit+6*sigma_y_fit) -y0_fit)
     plt.ylim(0, 1.4*np.max(super_gaussian_1d(y_plot_supergaus,A_fit, y0_fit, sigma_y_fit, n_fit, offset_fit)))
     plt.legend(loc='upper right')
