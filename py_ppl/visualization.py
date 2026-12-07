@@ -542,6 +542,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax.bar3d(
         # lower_x*(np.max(data[0])+1)/scanning_length_x, ypos, zpos,
         0, ypos, zpos,
+        # 20, ypos, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
@@ -550,6 +551,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax.bar3d(
         # xpos, upper_y*(np.max(data[0])+1)/scanning_length_y, zpos,
         xpos, (np.max(data[0])+1), zpos,
+        # xpos, 60, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
@@ -559,6 +561,8 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # ax.set_ylim(lower_y*(np.max(data[0])+1)/scanning_length_y, upper_y*(np.max(data[0])+1)/scanning_length_y) #y-axis in lines instead of cm
     ax.set_xlim(0,np.max(data[0])+1) #x-axis in lines instead of cm
     ax.set_ylim(0,np.max(data[0])+1) #y-axis in lines instead of cm
+    # ax.set_xlim(20,60) #x-axis in lines instead of cm
+    # ax.set_ylim(20,60) #y-axis in lines instead of cm
     ax.set_xlabel("x / lines")
     ax.set_ylabel("y / lines")
 
@@ -621,6 +625,7 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax.bar3d(
         # lower_x, ypos, zpos,
         0, ypos, zpos,
+        # 7.5, ypos, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
@@ -629,12 +634,17 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax.bar3d(
         # xpos, upper_y, zpos,
         xpos, 30, zpos,
+        # xpos, 22.5, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
 
     ax.set_xlim(0,30)
     ax.set_ylim(0,30)
+    # ax.set_xlim(7.5,22.5)
+    # ax.set_ylim(7.5,22.5)
+    # ax.set_xticks([10, 15, 20])
+    # ax.set_yticks([10, 15, 20])
     ax.set_xlabel("x / cm")
     ax.set_ylabel("y / cm")
     export.Save_Plot(scriptpath + "plots/", "Beam_plot_deconvolved")
