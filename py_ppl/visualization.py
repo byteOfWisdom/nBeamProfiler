@@ -540,14 +540,16 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # POSITION AT CUSTOM
     # --- Shadow projection on YZ plane (X = max) ---
     ax.bar3d(
-        lower_x*(np.max(data[0])+1)/scanning_length_x, ypos, zpos,
+        # lower_x*(np.max(data[0])+1)/scanning_length_x, ypos, zpos,
+        0, ypos, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
 
     # --- Shadow projection on XZ plane (Y = min) ---
     ax.bar3d(
-        xpos, upper_y*(np.max(data[0])+1)/scanning_length_y, zpos,
+        # xpos, upper_y*(np.max(data[0])+1)/scanning_length_y, zpos,
+        xpos, (np.max(data[0])+1), zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
@@ -570,9 +572,9 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     xedges = np.linspace(-stepsize_x/2, scanning_length_x , np.max(data[0]) + 1)
     yedges = np.linspace(-stepsize_x/2, scanning_length_y , np.max(data[1]) + 1)
     
-    print(x_units.ravel())
-    print(xedges)
-    print(stepsize_x)
+    # print(x_units.ravel())
+    # print(xedges)
+    # print(stepsize_x)
     # print(xedges)
 
     h = ax.hist2d(x_units.ravel(), y_units.ravel(), bins=[xedges, yedges], weights=result.ravel(), cmap=color)
@@ -617,14 +619,16 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     # # POSITION AT CUSTOM
     # --- Shadow projection on YZ plane (X = max) ---
     ax.bar3d(
-        lower_x, ypos, zpos,
+        # lower_x, ypos, zpos,
+        0, ypos, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
 
     # --- Shadow projection on XZ plane (Y = min) ---
     ax.bar3d(
-        xpos, upper_y, zpos,
+        # xpos, upper_y, zpos,
+        xpos, 30, zpos,
         dx, dy, dz,
         color=colors, alpha=0.3, shade=False, axlim_clip=True,
     )
