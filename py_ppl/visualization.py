@@ -674,8 +674,8 @@ def plot_e(data, result, reconvolved_norm, errors, args,PGF=False):
     ax = fig.add_subplot(1, 1, 1, projection='3d')
     ax.view_init(elev=45, azim=-45, roll=0)
 
-    levels_x = np.linspace(x0_fit-5, x0_fit+5, 900)
-    levels_y = np.linspace(y0_fit-5, y0_fit+5, 900)
+    levels_x = np.linspace(x0_fit-10, x0_fit+10, 900)
+    levels_y = np.linspace(y0_fit-10, y0_fit+10, 900)
 
     ax.contour(x_units, y_units, Z_true, levels=300, axlim_clip=True)
     ax.contourf(x_units, y_units, Z_true, zdir='x', offset=lower_x, levels=levels_x, axlim_clip=True)
