@@ -92,7 +92,7 @@ def main():
     print("---- generating scintillator mask ----")
     scint = square_scint.square_scint(args["lines"], args["scint_size"], args['size'], args['scint_amp_mod'])
     print("---- running deconvolution ----")
-    result, info = deconv.smart_deconv(matrix(data), scint, args["iterations"])
+    result, errors, info = deconv.smart_deconv(matrix(data), scint, args["iterations"])
     print(info)
     # result = deconv.rl_uncertainty_mc_with_chi2(matrix(data), scint, n_iter=args["iterations"], n_mc=200, bg_mode="std",stop="chi2", chi2_target=1.0)
     # print(result[3])
@@ -104,11 +104,11 @@ def main():
     # print(result)
 
     #RE-CONVOLUTION
-    reconvolved = np.array(conv2(result[0], scint, mode='same'))
+    reconvolved = np.array(conv2(result, scint, mode='same'))
     reconvolved_norm = np.array(reconvolved) / np.amax(reconvolved)
     print("---- Re-convolution successful ----")
 
-    csv_data = to_csv(result[0])
+    csv_data = to_csv(result)
     if args['out_file'] != "":
         with open(args['out_file'], "w") as handle:
             handle.write(csv_data)
@@ -116,7 +116,7 @@ def main():
 
     if args['fit_beam_shape']:
         print("---- attempting to fit a shape to the data ----")
-        post_process.fit_beam(result[0])
+        post_process.fit_beam(result)
 
     # previews:
     # - 1: Show 2D-Heatmaps
@@ -131,11 +131,11 @@ def main():
         visualization.plot_a(data, scint, reconvolved_norm, result[0], args)
     if args['preview'] == 2 or args['preview'] == 3 or args['preview'] == 4:
         diff1, diff2 = [], []
-        visualization.plot_b(data, result[0], reconvolved_norm, diff1, diff2, args)
+        visualization.plot_b(data, result, reconvolved_norm, diff1, diff2, args)
     if args['preview'] == 5:
             visualization.plot_d(time_edges, neutron_hits, timing_pulses, long_data, short_data, args, PGF=False)
     if args['preview'] == 6:
-            visualization.plot_e(data, result[0], reconvolved_norm, result[1], args, PGF=False)
+            visualization.plot_e(data, result, reconvolved_norm, errors, args, PGF=False)
 
 if __name__ == "__main__":
     main()

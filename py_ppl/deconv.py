@@ -181,9 +181,10 @@ def smart_deconv(measured, scint, iterations):
     plt.yscale('log')
     plt.show()
 
-    mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=15000, border_width=20)
+    result = deconv_rl(measured, scint, iterations=min_deviation)
+    mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=1500, border_width=20)
 
-        # ---- Verteilung einzelner Pixel über alle MC-Realisationen ----
+    # ---- Verteilung einzelner Pixel über alle MC-Realisationen ----
     fig2, axs = plt.subplots(1, 2, figsize=(12, 4))
     _, st_peak = plot_pixel_distribution(samples, (40, 33), ax=axs[0])
     _, st_rand = plot_pixel_distribution(samples, (10, 10), ax=axs[1])
@@ -193,7 +194,7 @@ def smart_deconv(measured, scint, iterations):
     plt.show()
     
 
-    return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=15000, border_width=20), "smart deconv was used"
+    return result, std_mc, "smart deconv was used"
     # return rl_uncertainty_mc(measured, scint, n_iter=38, n_mc=200), "fixed number of iterations was used"
 
 
