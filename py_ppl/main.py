@@ -94,8 +94,7 @@ def main():
     print("---- running deconvolution ----")
     result, errors, info = deconv.smart_deconv(matrix(data), scint, args["iterations"])
     print(info)
-    # result = deconv.rl_uncertainty_mc_with_chi2(matrix(data), scint, n_iter=args["iterations"], n_mc=200, bg_mode="std",stop="chi2", chi2_target=1.0)
-    # print(result[3])
+
 
     print("Minimum neutron count is: " + str(np.min(matrix(data))))
     print("Maximum neutron count is: " + str(np.max(matrix(data))))
