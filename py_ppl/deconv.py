@@ -64,6 +64,56 @@ def pixel_sigma(data, sigma_bg, combine="sum"):
         return np.sqrt(sigma_bg**2 + poisson**2)
     raise ValueError("combine muss 'sum' oder 'quadrature' sein")
 
+def plot_pixel_distribution(samples, pixel, x_hat=None, bins="auto",
+                            percentiles=(16, 84), ax=None, show=True):
+    """Histogramm der Werte eines einzelnen Pixels über alle MC-Realisationen.
+
+    samples : Array n_mc x ny x nx (dritter Rückgabewert von rl_uncertainty_mc).
+    pixel   : (zeile, spalte), also (iy, ix) wie bei der Array-Indizierung.
+    x_hat   : optional, RL-Ergebnis auf den Originaldaten (info["x_hat"]);
+              wird als gestrichelte Linie eingezeichnet.
+    bins    : Anzahl oder Verfahren der Klassen (numpy/matplotlib, z. B. "auto").
+    percentiles: untere/obere Grenze des schattierten Bereichs (16/84 % entspricht
+              bei Normalverteilung etwa +-1 sigma).
+    ax      : vorhandene matplotlib-Achse; sonst wird eine neue Figur erstellt.
+    show    : plt.show() aufrufen (nur wenn ax nicht übergeben wurde).
+
+    Rückgabe: (ax, stats) mit stats = dict(mean, std, median, lo, hi, x_hat).
+    """
+
+    samples = np.asarray(samples)
+    if samples.ndim != 3:
+        raise ValueError("samples muss die Form (n_mc, ny, nx) haben")
+    iy, ix = pixel
+    if not (-samples.shape[1] <= iy < samples.shape[1]
+            and -samples.shape[2] <= ix < samples.shape[2]):
+        raise IndexError(f"pixel {pixel} liegt außerhalb des Bildes {samples.shape[1:]}")
+    vals = samples[:, iy, ix]
+    lo, hi = np.percentile(vals, percentiles)
+    stats = {"mean": float(vals.mean()), "std": float(vals.std(ddof=1)),
+             "median": float(np.median(vals)), "lo": float(lo), "hi": float(hi),
+             "x_hat": None if x_hat is None else float(np.asarray(x_hat)[iy, ix])}
+
+    own_fig = ax is None
+    if own_fig:
+        _, ax = plt.subplots(figsize=(6, 4))
+    ax.hist(vals, bins=bins, color="tab:blue", alpha=0.6)
+    ax.axvspan(lo, hi, color="tab:orange", alpha=0.2,
+               label=f"{percentiles[0]}-{percentiles[1]} %: [{lo:.3g}, {hi:.3g}]")
+    ax.axvline(stats["mean"], color="tab:orange", label=f"Mittelwert {stats['mean']:.3g}")
+    if x_hat is not None:
+        ax.axvline(stats["x_hat"], color="tab:red", ls="--",
+                   label=f"RL (Originaldaten) {stats['x_hat']:.3g}")
+    ax.set_xlabel(f"Wert von Pixel (zeile={iy}, spalte={ix})")
+    ax.set_ylabel("Anzahl Realisationen")
+    ax.set_title(f"MC-Verteilung, sigma = {stats['std']:.3g}  (n = {vals.size})")
+    ax.legend(fontsize=8)
+    if own_fig:
+        ax.figure.tight_layout()
+        if show:
+            plt.show()
+    return ax, stats
+
 
 def rl_uncertainty_mc(data, psf, n_iter=30, n_mc=500, seed=42,
                       border_width=20, mask=None, sigma_bg=None,
@@ -130,7 +180,20 @@ def smart_deconv(measured, scint, iterations):
     plt.plot(np.abs(delta))
     plt.yscale('log')
     plt.show()
-    return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=200, border_width=20), "smart deconv was used"
+
+    mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=15000, border_width=20)
+
+        # ---- Verteilung einzelner Pixel über alle MC-Realisationen ----
+    fig2, axs = plt.subplots(1, 2, figsize=(12, 4))
+    _, st_peak = plot_pixel_distribution(samples, (40, 33), ax=axs[0])
+    _, st_rand = plot_pixel_distribution(samples, (10, 10), ax=axs[1])
+    print(f"Pixel (40, 33) Peak : {st_peak['mean']:.2f} +- {st_peak['std']:.2f}")
+    print(f"Pixel (10, 10) Rand : {st_rand['mean']:.3f} +- {st_rand['std']:.3f}")
+    plt.tight_layout()
+    plt.show()
+    
+
+    return rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=15000, border_width=20), "smart deconv was used"
     # return rl_uncertainty_mc(measured, scint, n_iter=38, n_mc=200), "fixed number of iterations was used"
 
 
