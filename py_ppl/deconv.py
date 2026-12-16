@@ -170,16 +170,23 @@ def smart_deconv(measured, scint, iterations):
 
     iter_residuals = [residuals(measured, deconv_rl(measured, scint, n), scint) for n in range(iterations)]
     delta = np.abs(np.gradient(iter_residuals))
+    # delta = np.gradient(iter_residuals)
     delta *= 1 / max(delta)
     min_deviation = iterations
-    min_peaks, _ = find_peaks(-delta)
-    print(min_peaks)
-    min_deviation = min_peaks[-1]
+    min_peaks_residuals, _ = find_peaks(-np.array(iter_residuals))
+    min_peaks_delta, _ = find_peaks(-delta)
+    
 
-    print(f"sensible cutoff was found to be {min_deviation} iterations")
-    plt.plot(np.abs(delta))
-    plt.yscale('log')
+    plt.plot(iter_residuals)
+    # plt.plot(delta)
+    plt.xlim(left=3)
+    # plt.yscale('log')
     plt.show()
+
+    print('The minimum of SSRs is at: ' + str(min_peaks_residuals))
+    print('The minimum of Gradients is at: ' + str(min_peaks_delta))
+    min_deviation = min_peaks_delta[-1]
+    print(f"sensible cutoff was found to be {min_deviation} iterations")
 
     result = deconv_rl(measured, scint, iterations=min_deviation)
     mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=1500, border_width=20)
