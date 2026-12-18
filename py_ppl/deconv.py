@@ -189,20 +189,20 @@ def smart_deconv(measured, scint, iterations):
     print(f"sensible cutoff was found to be {min_deviation} iterations")
 
     result = deconv_rl(measured, scint, iterations=min_deviation)
-    mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=1500, border_width=20)
+    mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=min_deviation, n_mc=3000, border_width=20)
+    # mean_mc, std_mc, samples = rl_uncertainty_mc(measured, scint, n_iter=20, n_mc=3000, border_width=5)
 
     # ---- Verteilung einzelner Pixel über alle MC-Realisationen ----
     fig2, axs = plt.subplots(1, 2, figsize=(12, 4))
-    _, st_peak = plot_pixel_distribution(samples, (40, 33), ax=axs[0])
+    _, st_peak = plot_pixel_distribution(samples, (25, 10), ax=axs[0])
     _, st_rand = plot_pixel_distribution(samples, (10, 10), ax=axs[1])
-    print(f"Pixel (40, 33) Peak : {st_peak['mean']:.2f} +- {st_peak['std']:.2f}")
+    print(f"Pixel (40, 40) Peak : {st_peak['mean']:.2f} +- {st_peak['std']:.2f}")
     print(f"Pixel (10, 10) Rand : {st_rand['mean']:.3f} +- {st_rand['std']:.3f}")
     plt.tight_layout()
     plt.show()
     
 
     return result, std_mc, "smart deconv was used"
-    # return rl_uncertainty_mc(measured, scint, n_iter=38, n_mc=200), "fixed number of iterations was used"
 
 
 
